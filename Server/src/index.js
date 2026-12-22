@@ -5,6 +5,7 @@ import cors from "cors";
 import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import authRouter from "./routes/auth.js";
+import matchesRouter from "./routes/matches.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -36,7 +37,7 @@ app.get("/api/health", (_req, res) => {
 
 // Routes
 app.use("/api/auth", authRouter);
-
+app.use("/api/matches",matchesRouter);
 // 404 fallback (keep below all routes)
 app.use((req, res) => {
   res.status(404).json({
