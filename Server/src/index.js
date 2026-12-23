@@ -7,6 +7,7 @@ import { connectDB } from "./config/db.js";
 import authRouter from "./routes/auth.js";
 import matchesRouter from "./routes/matches.js";
 import predictionsRouter from "./routes/predictions.js";
+import chatRouter from "./routes/chat.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -40,6 +41,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/matches",matchesRouter);
 app.use("/api/matches", predictionsRouter);
+app.use("/api/matches", chatRouter);
 // 404 fallback (keep below all routes)
 app.use((req, res) => {
   res.status(404).json({
