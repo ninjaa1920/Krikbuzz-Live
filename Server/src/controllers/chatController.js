@@ -1,5 +1,6 @@
 import { Match } from "../models/Match.js";
 import { ChatMessage } from "../models/ChatMessage.js";
+import {broadcastToMatch} from "../services/socketServer.js";
 
 // GET /api/matches/:matchId/chat — load recent chat messages for a match
 export async function getMatchMessages(req, res, next) {
@@ -70,7 +71,7 @@ export async function sendChatMessage(req, res, next) {
       text: cleanText,
     });
 
-    // Next step: broadcast `message` over WebSocket right here so everyone sees it live
+    broadcastToMatch(match._id, "chat:new", message);
 
     return res.status(201).json({ message });
   } catch (err) {

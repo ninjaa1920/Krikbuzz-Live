@@ -91,7 +91,7 @@ const ballSchema = new mongoose.Schema(
 );
 
 // Guard against duplicate sequence numbers for the same match
-ballSchema.index({ matchId: 1, seq: 1 }, { unique: true });
+ballSchema.index({ matchId: 1,cycle: 1, seq: 1 }, { unique: true });
 
 // Fast lookup for scorecards, recent balls, and end-of-over scoring
 ballSchema.index({ matchId: 1, cycle: 1, innings: 1, over: 1 });

@@ -8,6 +8,8 @@ import authRouter from "./routes/auth.js";
 import matchesRouter from "./routes/matches.js";
 import predictionsRouter from "./routes/predictions.js";
 import chatRouter from "./routes/chat.js";
+import { initWebSocket } from "./services/socketServer.js";
+import adminRouter from "./routes/admin.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -42,6 +44,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/matches",matchesRouter);
 app.use("/api/matches", predictionsRouter);
 app.use("/api/matches", chatRouter);
+app.use("/api/admin", adminRouter);
 // 404 fallback (keep below all routes)
 app.use((req, res) => {
   res.status(404).json({
@@ -60,9 +63,10 @@ app.use((err, _req, res, _next) => {
 async function startServer() {
   try {
     await connectDB();
-
+    initWebSocket(server);
     server.listen(PORT, () => {
       console.log(`Server listening on http://localhost:${PORT}`);
+      console.log(`WebSocket listening on ws://localhost:${PORT}/ws`);
     });
   } catch (err) {
     console.error("Failed to start server:", err.message);
