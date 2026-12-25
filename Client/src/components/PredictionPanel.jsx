@@ -2,6 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
+const BUCKETS = [
+  { value: "0-5", label: "0–5", hint: "Tight over" },
+  { value: "6-10", label: "6–10", hint: "Par over" },
+  { value: "11+", label: "11+", hint: "Big over" },
+];
+
 export default function PredictionPanel({
   matchId,
   match,
@@ -15,7 +21,7 @@ export default function PredictionPanel({
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedOver, setSelectedOver] = useState(1);
-  const [predictedRuns, setPredictedRuns] = useState("8");
+  const [selectedBucket, setSelectedBucket] = useState("6-10");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
@@ -43,7 +49,7 @@ export default function PredictionPanel({
     return { targetInnings: innings, openOvers: list };
   }, [match, isCompleted, totalOvers]);
 
-  // Keep selectedOver valid whenever the match advances to a new over
+  // Keep selectedOver valid whenever the match advances
   useEffect(() => {
     if (openOvers.length === 0) return;
     if (!openOvers.includes(selectedOver)) {
@@ -51,7 +57,7 @@ export default function PredictionPanel({
     }
   }, [openOvers, selectedOver]);
 
-  // Load this user's predictions when logged in, after scoring, or on match reset
+  // Fetch user's predictions on login, scoring, or match reset
   useEffect(() => {
     if (!user || !matchId) {
       setPredictions([]);
@@ -107,12 +113,6 @@ export default function PredictionPanel({
     setError("");
     setFeedback("");
 
-    const parsedRuns = Number(predictedRuns);
-    if (!Number.isInteger(parsedRuns) || parsedRuns < 0 || parsedRuns > 60) {
-      setError("Enter a whole number of runs between 0 and 60.");
-      return;
-    }
-
     setSubmitting(true);
     try {
       const data = await apiFetch(`/matches/${matchId}/predictions`, {
@@ -121,7 +121,7 @@ export default function PredictionPanel({
         body: {
           innings: targetInnings,
           over: selectedOver,
-          predictedRuns: parsedRuns,
+          bucket: selectedBucket,
         },
       });
 
@@ -133,7 +133,7 @@ export default function PredictionPanel({
         return [saved, ...filtered];
       });
       setFeedback(
-        `Locked in ${parsedRuns} runs for Inn ${targetInnings}, Over ${selectedOver}.`
+        `Locked in "${selectedBucket}" for Inn ${targetInnings}, Over ${selectedOver}.`
       );
       onSubmitted?.();
     } catch (err) {
@@ -144,14 +144,20 @@ export default function PredictionPanel({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl">
+    <section
+      className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl"
+      aria-labelledby="predictions-heading"
+    >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-slate-100">
+          <h2
+            id="predictions-heading"
+            className="text-base font-bold text-slate-100"
+          >
             Over Predictions
           </h2>
           <p className="text-[11px] text-slate-400">
-            Exact guess = 50 pts (−10 per run off)
+            10 pts exact bucket • 3 pts adjacent bucket
           </p>
         </div>
 
@@ -163,7 +169,11 @@ export default function PredictionPanel({
       </div>
 
       {lastScoredNotice && (
-        <p className="mt-3 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-3 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300"
+        >
           {lastScoredNotice}
         </p>
       )}
@@ -171,13 +181,13 @@ export default function PredictionPanel({
       {!user ? (
         <div className="mt-4 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-4 text-center">
           <p className="text-xs text-slate-400">
-            Sign in to predict runs for upcoming overs and climb the
+            Sign in to predict runs buckets for upcoming overs and climb the
             leaderboard.
           </p>
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-3 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-3 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-slate-950"
           >
             Login / Sign up
           </button>
@@ -186,7 +196,7 @@ export default function PredictionPanel({
         <>
           {isCompleted ? (
             <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-xs text-slate-400">
-              Match completed — reset to a new cycle to place new predictions.
+              Match completed — next demo cycle will open fresh predictions.
             </p>
           ) : openOvers.length === 0 ? (
             <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-xs text-slate-400">
@@ -195,76 +205,96 @@ export default function PredictionPanel({
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label
-                    htmlFor="pred-over"
-                    className="mb-1 block text-xs text-slate-400"
-                  >
-                    Upcoming over
-                  </label>
-                  <select
-                    id="pred-over"
-                    value={selectedOver}
-                    onChange={(e) => {
-                      setSelectedOver(Number(e.target.value));
-                      setError("");
-                      setFeedback("");
-                    }}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500"
-                  >
-                    {openOvers.map((ov) => (
-                      <option key={ov} value={ov}>
-                        Inn {targetInnings} • Over {ov}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="pred-runs"
-                    className="mb-1 block text-xs text-slate-400"
-                  >
-                    Predicted runs
-                  </label>
-                  <input
-                    id="pred-runs"
-                    type="number"
-                    min="0"
-                    max="60"
-                    step="1"
-                    required
-                    value={predictedRuns}
-                    onChange={(e) => setPredictedRuns(e.target.value)}
-                    disabled={alreadyPredictedSelected || submitting}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500 disabled:opacity-50"
-                  />
-                </div>
+              <div>
+                <label
+                  htmlFor="pred-over"
+                  className="mb-1 block text-xs text-slate-400"
+                >
+                  Upcoming over
+                </label>
+                <select
+                  id="pred-over"
+                  value={selectedOver}
+                  onChange={(e) => {
+                    setSelectedOver(Number(e.target.value));
+                    setError("");
+                    setFeedback("");
+                  }}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                >
+                  {openOvers.map((ov) => (
+                    <option key={ov} value={ov}>
+                      Inn {targetInnings} • Over {ov}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              <fieldset>
+                <legend className="mb-1.5 block text-xs text-slate-400">
+                  Runs bucket
+                </legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {BUCKETS.map((b) => {
+                    const active = selectedBucket === b.value;
+                    return (
+                      <button
+                        key={b.value}
+                        type="button"
+                        aria-pressed={active}
+                        disabled={alreadyPredictedSelected || submitting}
+                        onClick={() => {
+                          setSelectedBucket(b.value);
+                          setError("");
+                          setFeedback("");
+                        }}
+                        className={`rounded-xl border px-2 py-2 text-center transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 ${
+                          active
+                            ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                            : "border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500"
+                        }`}
+                      >
+                        <span className="block text-sm font-bold tabular-nums">
+                          {b.label}
+                        </span>
+                        <span className="block text-[10px] text-slate-400">
+                          {b.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
               <button
                 type="submit"
                 disabled={alreadyPredictedSelected || submitting}
-                className="w-full rounded-lg bg-emerald-500 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-lg bg-emerald-500 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-slate-900"
               >
                 {alreadyPredictedSelected
                   ? `Already predicted Inn ${targetInnings}, Over ${selectedOver}`
                   : submitting
                     ? "Saving..."
-                    : `Predict Over ${selectedOver}`}
+                    : `Predict "${selectedBucket}" for Over ${selectedOver}`}
               </button>
             </form>
           )}
 
           {feedback && (
-            <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300"
+            >
               {feedback}
             </p>
           )}
 
           {error && (
-            <p className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <p
+              role="alert"
+              className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            >
               {error}
             </p>
           )}
@@ -287,6 +317,10 @@ export default function PredictionPanel({
               <ul className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
                 {sortedPredictions.map((pred) => {
                   const isScored = pred.status === "scored";
+                  const pickLabel = pred.bucket
+                    ? pred.bucket
+                    : `${pred.predictedRuns ?? "?"} runs`;
+
                   return (
                     <li
                       key={pred._id || `${pred.innings}-${pred.over}`}
@@ -297,12 +331,18 @@ export default function PredictionPanel({
                           Inn {pred.innings} • Ov {pred.over}
                         </span>
                         <span className="ml-2 text-slate-400 tabular-nums">
-                          Pick: <strong className="text-slate-200">{pred.predictedRuns}</strong>
+                          Pick:{" "}
+                          <strong className="text-slate-200">{pickLabel}</strong>
                           {isScored && pred.actualRuns != null && (
                             <>
                               {" "}
                               / Actual:{" "}
-                              <strong className="text-slate-200">{pred.actualRuns}</strong>
+                              <strong className="text-slate-200">
+                                {pred.actualRuns}
+                                {pred.actualBucket
+                                  ? ` (${pred.actualBucket})`
+                                  : ""}
+                              </strong>
                             </>
                           )}
                         </span>
@@ -311,13 +351,17 @@ export default function PredictionPanel({
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
                           isScored
-                            ? pred.pointsAwarded > 0
+                            ? pred.pointsAwarded >= 10
                               ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                              : "border border-slate-700 bg-slate-800 text-slate-400"
+                              : pred.pointsAwarded > 0
+                                ? "border border-sky-500/40 bg-sky-500/10 text-sky-300"
+                                : "border border-slate-700 bg-slate-800 text-slate-400"
                             : "border border-amber-500/30 bg-amber-500/10 text-amber-300"
                         }`}
                       >
-                        {isScored ? `${pred.pointsAwarded ?? 0} pts` : "Pending"}
+                        {isScored
+                          ? `${pred.pointsAwarded ?? 0} pts`
+                          : "Pending"}
                       </span>
                     </li>
                   );

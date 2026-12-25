@@ -49,10 +49,18 @@ function getOverLabel(ball) {
 }
 
 export default function BallFeed({ balls }) {
+  const latestBall = balls[0] || null;
+
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl">
+    <section
+      className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl"
+      aria-labelledby="ball-feed-heading"
+    >
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-slate-100">
+        <h2
+          id="ball-feed-heading"
+          className="text-base font-bold text-slate-100"
+        >
           Ball-by-Ball Feed
         </h2>
         <span className="text-xs text-slate-400">
@@ -60,10 +68,17 @@ export default function BallFeed({ balls }) {
         </span>
       </div>
 
+      {/* Screen-reader announcement for newest delivery only */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {latestBall
+          ? `Over ${getOverLabel(latestBall)}. ${latestBall.commentary || "Delivery bowled."}`
+          : ""}
+      </p>
+
       {balls.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-8 text-center text-sm text-slate-400">
-          No balls bowled in this cycle yet. Start or bowl a ball from the admin
-          API to watch live updates appear here.
+          No balls bowled in this cycle yet. Live deliveries appear here
+          automatically.
         </p>
       ) : (
         <ul className="mt-4 space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
@@ -75,6 +90,7 @@ export default function BallFeed({ balls }) {
                 className="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5"
               >
                 <span
+                  aria-hidden="true"
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold tabular-nums ${badge.classes}`}
                 >
                   {badge.label}
@@ -86,9 +102,14 @@ export default function BallFeed({ balls }) {
                       {getOverLabel(ball)}
                     </span>
                     {ball.innings && <span>Innings {ball.innings}</span>}
+                    {ball.seq !== undefined && (
+                      <span className="text-[11px] text-slate-500 tabular-nums">
+                        #{ball.seq}
+                      </span>
+                    )}
                     {ball.extraType && ball.extraType !== "none" && (
                       <span className="text-amber-300">
-                        +{ball.totalRuns ?? 0} ({ball.extraType})
+                        +{ball.totalRuns ?? 0} ({ball.extraType.replace("_", " ")})
                       </span>
                     )}
                   </div>

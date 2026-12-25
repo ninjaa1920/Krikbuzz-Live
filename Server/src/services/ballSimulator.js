@@ -1,17 +1,56 @@
 import { Match } from "../models/Match.js";
 import { Ball } from "../models/Ball.js";
-import { Prediction } from "../models/Prediction.js";
+import {
+  Prediction,
+  getRunsBucket,
+  scoreBucketPrediction,
+} from "../models/Prediction.js";
 import { broadcastToMatch } from "./socketServer.js";
+import {
+  generateBallCommentary,
+  generateInningsHighlights,
+} from "./aiService.js";
 
-// Active setInterval timers: matchId -> timer ID
+const DEMO_MATCH_ID = process.env.DEMO_MATCH_ID || "demo";
+const AUTO_LOOP_DEMO = process.env.AUTO_LOOP_DEMO !== "false";
+const LOOP_DELAY_MS = Math.max(2000, Number(process.env.LOOP_DELAY_MS) || 5000);
+const DEFAULT_INTERVAL_MS = 2500;
+const COMMENTARY_COOLDOWN_MS = 15_000;
+
+// Active timers & runtime tracking
 const timers = new Map();
-
-// Simple lock so two balls cannot bowl at the exact same moment
+const loopTimers = new Map();
+const intervalByMatch = new Map();
 const busyMatches = new Set();
+let lastCommentaryCallAt = 0;
 
 const TEAM_PLAYERS = {
-  IND: ["Rohit", "Gill", "Virat", "Surya", "Hardik", "Jadeja", "Bumrah", "Shami", "Kuldeep", "Siraj", "Pant"],
-  AUS: ["Warner", "Head", "Smith", "Maxwell", "Marsh", "Inglis", "Cummins", "Starc", "Zampa", "Hazlewood", "Stoinis"],
+  IND: [
+    "Rohit",
+    "Gill",
+    "Virat",
+    "Surya",
+    "Hardik",
+    "Jadeja",
+    "Bumrah",
+    "Shami",
+    "Kuldeep",
+    "Siraj",
+    "Pant",
+  ],
+  AUS: [
+    "Warner",
+    "Head",
+    "Smith",
+    "Maxwell",
+    "Marsh",
+    "Inglis",
+    "Cummins",
+    "Starc",
+    "Zampa",
+    "Hazlewood",
+    "Stoinis",
+  ],
 };
 
 const WICKET_TYPES = ["bowled", "caught", "lbw", "run_out"];
@@ -155,7 +194,14 @@ function pickRandomBall() {
   };
 }
 
-// Same score aggregation pattern used in matchController.js
+async function getMaxExistingSeq(matchId, fallbackLastSeq = 0) {
+  const maxDoc = await Ball.findOne({ matchId: String(matchId) })
+    .sort({ seq: -1 })
+    .select("seq")
+    .lean();
+  return Math.max(Number(fallbackLastSeq) || 0, Number(maxDoc?.seq) || 0);
+}
+
 async function getMatchScores(matchId, cycle) {
   const stats = await Ball.aggregate([
     { $match: { matchId, cycle } },
@@ -176,10 +222,87 @@ async function getMatchScores(matchId, cycle) {
     wickets: item.wickets,
     legalBalls: item.legalBalls,
     overs: formatOvers(item.legalBalls),
+    runRate:
+      item.legalBalls > 0
+        ? ((item.runs / item.legalBalls) * 6).toFixed(2)
+        : "0.00",
   }));
 }
 
-// Score all pending fan predictions once an over (or innings) finishes
+async function computeInningsSummaryStats(
+  matchId,
+  cycle,
+  innings,
+  team,
+  target = null
+) {
+  const balls = await Ball.find({ matchId, cycle, innings })
+    .sort({ seq: 1 })
+    .lean();
+
+  let runs = 0;
+  let wickets = 0;
+  let legalBalls = 0;
+  let fours = 0;
+  let sixes = 0;
+
+  const batters = new Map();
+  const bowlers = new Map();
+
+  for (const b of balls) {
+    runs += b.totalRuns || 0;
+    if (b.isWicket) wickets += 1;
+    if (b.isLegal) legalBalls += 1;
+    if (b.runsOffBat === 4) fours += 1;
+    if (b.runsOffBat === 6) sixes += 1;
+
+    if (b.batter) {
+      const entry = batters.get(b.batter) || { name: b.batter, runs: 0, balls: 0 };
+      entry.runs += b.runsOffBat || 0;
+      if (b.extraType !== "wide") entry.balls += 1;
+      batters.set(b.batter, entry);
+    }
+
+    if (b.bowler) {
+      const entry = bowlers.get(b.bowler) || {
+        name: b.bowler,
+        wickets: 0,
+        runsConceded: 0,
+      };
+      if (b.extraType !== "bye" && b.extraType !== "leg_bye") {
+        entry.runsConceded += b.totalRuns || 0;
+      }
+      if (b.isWicket && b.wicketType !== "run_out") {
+        entry.wickets += 1;
+      }
+      bowlers.set(b.bowler, entry);
+    }
+  }
+
+  const topBatter =
+    [...batters.values()].sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0] ||
+    null;
+
+  const topBowler =
+    [...bowlers.values()].sort(
+      (a, b) => b.wickets - a.wickets || a.runsConceded - b.runsConceded
+    )[0] || null;
+
+  return {
+    team,
+    innings,
+    runs,
+    wickets,
+    overs: formatOvers(legalBalls),
+    fours,
+    sixes,
+    topBatter,
+    topBowler,
+    target,
+  };
+}
+
+// M4: Score pending fan predictions using buckets (10 exact, 3 adjacent)
 async function scoreOverPredictions(matchId, cycle, innings, over) {
   const pending = await Prediction.find({
     matchId,
@@ -190,7 +313,7 @@ async function scoreOverPredictions(matchId, cycle, innings, over) {
   });
 
   if (pending.length === 0) {
-    return { scoredCount: 0, actualRuns: null };
+    return { scoredCount: 0, actualRuns: null, actualBucket: null };
   }
 
   const overBalls = await Ball.find({ matchId, cycle, innings, over })
@@ -202,11 +325,16 @@ async function scoreOverPredictions(matchId, cycle, innings, over) {
     actualRuns += ball.totalRuns;
   }
 
-  // Exact guess = 50 pts, minus 10 pts per run off (minimum 0)
+  const fallbackBucket = getRunsBucket(actualRuns);
+
   for (const pred of pending) {
-    const diff = Math.abs(pred.predictedRuns - actualRuns);
+    const scored = pred.bucket
+      ? scoreBucketPrediction(pred.bucket, actualRuns)
+      : { actualBucket: fallbackBucket, pointsAwarded: 0 };
+
     pred.actualRuns = actualRuns;
-    pred.pointsAwarded = Math.max(0, 50 - diff * 10);
+    pred.actualBucket = scored.actualBucket;
+    pred.pointsAwarded = scored.pointsAwarded;
     pred.status = "scored";
     await pred.save();
   }
@@ -215,10 +343,45 @@ async function scoreOverPredictions(matchId, cycle, innings, over) {
     innings,
     over,
     actualRuns,
+    actualBucket: fallbackBucket,
     scoredCount: pending.length,
   });
 
-  return { scoredCount: pending.length, actualRuns };
+  return {
+    scoredCount: pending.length,
+    actualRuns,
+    actualBucket: fallbackBucket,
+  };
+}
+
+function clearLoopTimer(id) {
+  const loopTimer = loopTimers.get(id);
+  if (!loopTimer) return false;
+  clearTimeout(loopTimer);
+  loopTimers.delete(id);
+  return true;
+}
+
+function scheduleDemoLoop(id, intervalMs) {
+  clearLoopTimer(id);
+
+  const timer = setTimeout(async () => {
+    loopTimers.delete(id);
+    try {
+      await resetMatch(id, { preserveAutoLoop: true });
+      startSimulator(id, intervalMs);
+    } catch (err) {
+      console.error(`Demo loop restart failed (${id}):`, err.message);
+      broadcastToMatch(id, "simulator:status", { running: false });
+    }
+  }, LOOP_DELAY_MS);
+
+  loopTimers.set(id, timer);
+  broadcastToMatch(id, "simulator:status", {
+    running: true,
+    restarting: true,
+    restartInMs: LOOP_DELAY_MS,
+  });
 }
 
 // Bowl one delivery (or move from innings_break to 2nd innings)
@@ -240,7 +403,9 @@ export async function bowlNextBall(matchId) {
     }
 
     if (match.status === "completed") {
-      stopSimulator(id);
+      if (!loopTimers.has(id)) {
+        stopSimulator(id);
+      }
       return { skipped: true, reason: "completed" };
     }
 
@@ -280,7 +445,22 @@ export async function bowlNextBall(matchId) {
     const inningsBowled = match.currentInnings;
     const over = Math.floor(legalBallsBefore / 6) + 1;
     const ballInOver = (legalBallsBefore % 6) + 1;
-    const seq = match.lastSeq + 1;
+
+    // Self-heal lastSeq after a crash/restart, then reserve the next seq atomically
+    const maxSeq = await getMaxExistingSeq(match._id, match.lastSeq);
+    if (maxSeq > match.lastSeq) {
+      await Match.updateOne(
+        { _id: match._id, lastSeq: { $lt: maxSeq } },
+        { $set: { lastSeq: maxSeq } }
+      );
+    }
+
+    const reservedMatch = await Match.findOneAndUpdate(
+      { _id: match._id },
+      { $inc: { lastSeq: 1 } },
+      { returnDocument: "after" }
+    );
+    const seq = reservedMatch.lastSeq;
 
     const batters = getTeamPlayers(match.battingTeam);
     const bowlers = getTeamPlayers(match.bowlingTeam);
@@ -321,22 +501,14 @@ export async function bowlNextBall(matchId) {
     const targetChased = target !== null && runsAfter >= target;
     const inningsEnded = allOut || oversFinished || targetChased;
 
-    match.lastSeq = seq;
-    match.currentOver = over; // Locks predictions for this over once bowling starts
+    match.currentOver = over;
 
     let matchResult = null;
+    const battingTeamThisInnings = match.battingTeam;
 
     if (inningsEnded) {
-      const oversText = formatOvers(legalBallsAfter);
-
       if (inningsBowled === 1) {
         match.status = "innings_break";
-        match.inningsSummaries.push({
-          cycle: match.cycle,
-          innings: 1,
-          highlights: `${match.battingTeam} scored ${runsAfter}/${wicketsAfter} in ${oversText} overs. Target for ${match.bowlingTeam}: ${runsAfter + 1}.`,
-          createdAt: new Date(),
-        });
       } else {
         if (targetChased) {
           const wicketsLeft = 10 - wicketsAfter;
@@ -347,27 +519,52 @@ export async function bowlNextBall(matchId) {
           const margin = (innings1Score ? innings1Score.runs : 0) - runsAfter;
           matchResult = `${match.bowlingTeam} won by ${margin} ${margin === 1 ? "run" : "runs"}`;
         }
-
         match.status = "completed";
-        match.inningsSummaries.push({
-          cycle: match.cycle,
-          innings: 2,
-          highlights: `${match.battingTeam} scored ${runsAfter}/${wicketsAfter} in ${oversText} overs. ${matchResult}.`,
-          createdAt: new Date(),
-        });
       }
     }
 
-    await match.save();
+    const savedMatch = await Match.findOneAndUpdate(
+      { _id: match._id },
+      { $set: { currentOver: over, status: match.status } },
+      { returnDocument: "after" }
+    );
+    let latestMatch = savedMatch;
 
     const scores = await getMatchScores(match._id, match.cycle);
 
-    broadcastToMatch(match._id, "ball:new", {
+    // Push ball IMMEDIATELY so LLM commentary never blocks the live feed
+    broadcastToMatch(match._id, "ball", {
       ball,
-      match,
+      match: savedMatch,
       scores,
       target,
     });
+
+    // M6(a): Fire-and-forget AI commentary update (key balls + cooldown for free quota)
+    const isKeyBall =
+      ball.isWicket || ball.runsOffBat === 4 || ball.runsOffBat === 6;
+    const now = Date.now();
+
+    if (isKeyBall && now - lastCommentaryCallAt >= COMMENTARY_COOLDOWN_MS) {
+      lastCommentaryCallAt = now;
+      generateBallCommentary(ball)
+        .then(async (aiLine) => {
+          if (!aiLine || aiLine === ball.commentary) return;
+          await Ball.updateOne(
+            { _id: ball._id },
+            { $set: { commentary: aiLine } }
+          );
+          broadcastToMatch(match._id, "ball:commentary", {
+            ballId: ball._id,
+            cycle: ball.cycle,
+            seq: ball.seq,
+            commentary: aiLine,
+          });
+        })
+        .catch((err) => {
+          console.warn("Async commentary update skipped:", err.message);
+        });
+    }
 
     let predictionResult = { scoredCount: 0, actualRuns: null };
     if (overFinished || inningsEnded) {
@@ -379,25 +576,70 @@ export async function bowlNextBall(matchId) {
       );
     }
 
-    if (match.status === "innings_break") {
-      broadcastToMatch(match._id, "match:update", {
-        match,
-        scores,
-        target: runsAfter + 1,
-        message: "Innings break! 2nd innings starts shortly.",
-      });
-    } else if (match.status === "completed") {
-      broadcastToMatch(match._id, "match:completed", {
-        match,
-        scores,
-        result: matchResult,
-      });
-      stopSimulator(id);
+    // G2: Save 3-highlight innings summary after ball broadcast
+    if (inningsEnded) {
+      const targetForSummary = inningsBowled === 1 ? runsAfter + 1 : target;
+      const stats = await computeInningsSummaryStats(
+        match._id,
+        match.cycle,
+        inningsBowled,
+        battingTeamThisInnings,
+        targetForSummary
+      );
+      const highlightsList = await generateInningsHighlights(stats);
+
+      const matchWithSummary = await Match.findOneAndUpdate(
+        { _id: match._id },
+        {
+          $push: {
+            inningsSummaries: {
+              cycle: match.cycle,
+              innings: inningsBowled,
+              highlights: highlightsList.join("\n"),
+              createdAt: new Date(),
+            },
+          },
+        },
+        { returnDocument: "after" }
+      );
+      latestMatch = matchWithSummary;
+
+      if (match.status === "innings_break") {
+        broadcastToMatch(match._id, "match:update", {
+          match: matchWithSummary,
+          scores,
+          target: runsAfter + 1,
+          highlights: highlightsList,
+          message: "Innings break! 2nd innings starts shortly.",
+        });
+      } else if (match.status === "completed") {
+        const wasRunning = timers.has(id);
+        const savedInterval = intervalByMatch.get(id) || DEFAULT_INTERVAL_MS;
+
+        broadcastToMatch(match._id, "match:completed", {
+          match: matchWithSummary,
+          scores,
+          result: matchResult,
+          highlights: highlightsList,
+        });
+
+        const existingTimer = timers.get(id);
+        if (existingTimer) {
+          clearInterval(existingTimer);
+          timers.delete(id);
+        }
+
+        if (wasRunning && id === DEMO_MATCH_ID && AUTO_LOOP_DEMO) {
+          scheduleDemoLoop(id, savedInterval);
+        } else {
+          broadcastToMatch(id, "simulator:status", { running: false });
+        }
+      }
     }
 
     return {
       ball,
-      match,
+      match: latestMatch,
       scores,
       target,
       result: matchResult,
@@ -409,17 +651,20 @@ export async function bowlNextBall(matchId) {
 }
 
 export function isSimulatorRunning(matchId) {
-  return timers.has(String(matchId));
+  const id = String(matchId);
+  return timers.has(id) || loopTimers.has(id);
 }
 
-export function startSimulator(matchId, intervalMs = 3000) {
+export function startSimulator(matchId, intervalMs = DEFAULT_INTERVAL_MS) {
   const id = String(matchId);
+  clearLoopTimer(id);
 
   if (timers.has(id)) {
-    return false; // Already running
+    return false;
   }
 
-  const safeInterval = Math.max(1000, Number(intervalMs) || 3000);
+  const safeInterval = Math.max(1000, Number(intervalMs) || DEFAULT_INTERVAL_MS);
+  intervalByMatch.set(id, safeInterval);
 
   const timer = setInterval(() => {
     bowlNextBall(id).catch((err) => {
@@ -429,7 +674,10 @@ export function startSimulator(matchId, intervalMs = 3000) {
   }, safeInterval);
 
   timers.set(id, timer);
-  broadcastToMatch(id, "simulator:status", { running: true, intervalMs: safeInterval });
+  broadcastToMatch(id, "simulator:status", {
+    running: true,
+    intervalMs: safeInterval,
+  });
 
   return true;
 }
@@ -437,28 +685,39 @@ export function startSimulator(matchId, intervalMs = 3000) {
 export function stopSimulator(matchId) {
   const id = String(matchId);
   const timer = timers.get(id);
+  let stopped = false;
 
-  if (!timer) {
-    return false; // Was not running
+  if (timer) {
+    clearInterval(timer);
+    timers.delete(id);
+    stopped = true;
   }
 
-  clearInterval(timer);
-  timers.delete(id);
-  broadcastToMatch(id, "simulator:status", { running: false });
+  if (clearLoopTimer(id)) {
+    stopped = true;
+  }
 
-  return true;
+  if (stopped) {
+    broadcastToMatch(id, "simulator:status", { running: false });
+  }
+
+  return stopped;
 }
 
-export async function resetMatch(matchId) {
+export async function resetMatch(matchId, { preserveAutoLoop = false } = {}) {
   const id = String(matchId);
 
   if (busyMatches.has(id)) {
-    const err = new Error("Match is currently bowling a ball, try again shortly");
+    const err = new Error(
+      "Match is currently bowling a ball, try again shortly"
+    );
     err.status = 409;
     throw err;
   }
 
-  stopSimulator(id);
+  if (!preserveAutoLoop) {
+    stopSimulator(id);
+  }
 
   const match = await Match.findById(id);
   if (!match) {
@@ -467,9 +726,11 @@ export async function resetMatch(matchId) {
     throw err;
   }
 
-  // Old balls and predictions stay stored under the previous cycle number
+  // Keep seq strictly monotonic across cycles so since=<seq> replay never breaks on loop
+  const maxSeq = await getMaxExistingSeq(match._id, match.lastSeq);
+
   match.cycle += 1;
-  match.lastSeq = 0;
+  match.lastSeq = maxSeq;
   match.currentInnings = 1;
   match.currentOver = 0;
   match.battingTeam = match.teamA;

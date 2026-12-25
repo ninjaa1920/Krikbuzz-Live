@@ -1,31 +1,25 @@
 import { Match } from "../models/Match.js";
-import { Prediction } from "../models/Prediction.js";
+import { Prediction, PREDICTION_BUCKETS } from "../models/Prediction.js";
 import { User } from "../models/User.js";
 
 export async function submitPrediction(req, res, next) {
   try {
     const { matchId } = req.params;
-    const { innings, over, predictedRuns } = req.body || {};
+    const { innings, over, bucket } = req.body || {};
 
     if (innings !== 1 && innings !== 2) {
-      return res.status(400).json({
-        error: "Innings must be 1 or 2",
-      });
+      return res.status(400).json({ error: "Innings must be 1 or 2" });
     }
 
     if (!Number.isInteger(over) || over < 1) {
-      return res.status(400).json({
-        error: "The over must be a positive integer",
-      });
+      return res
+        .status(400)
+        .json({ error: "The over must be a positive integer" });
     }
 
-    if (
-      !Number.isInteger(predictedRuns) ||
-      predictedRuns < 0 ||
-      predictedRuns > 60
-    ) {
+    if (typeof bucket !== "string" || !PREDICTION_BUCKETS.includes(bucket)) {
       return res.status(400).json({
-        error: "Predicted runs must be between 0 and 60",
+        error: `Bucket must be one of: ${PREDICTION_BUCKETS.join(", ")}`,
       });
     }
 
@@ -34,9 +28,7 @@ export async function submitPrediction(req, res, next) {
       .lean();
 
     if (!match) {
-      return res.status(404).json({
-        error: "Match not found",
-      });
+      return res.status(404).json({ error: "Match not found" });
     }
 
     if (match.status !== "live" && match.status !== "innings_break") {
@@ -52,9 +44,9 @@ export async function submitPrediction(req, res, next) {
     }
 
     if (over > match.totalOvers) {
-      return res.status(400).json({
-        error: `Over must be at most ${match.totalOvers}`,
-      });
+      return res
+        .status(400)
+        .json({ error: `Over must be at most ${match.totalOvers}` });
     }
 
     if (innings < match.currentInnings) {
@@ -75,7 +67,7 @@ export async function submitPrediction(req, res, next) {
       cycle: match.cycle,
       innings,
       over,
-      predictedRuns,
+      bucket,
       status: "pending",
     });
 
@@ -96,9 +88,7 @@ export async function getMyPredictions(req, res, next) {
     const match = await Match.findById(matchId).select("_id cycle").lean();
 
     if (!match) {
-      return res.status(404).json({
-        error: "Match not found",
-      });
+      return res.status(404).json({ error: "Match not found" });
     }
 
     const predictions = await Prediction.find({
