@@ -61,17 +61,17 @@ export default function LiveChat({
 
   return (
     <section
-      className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl"
+      className="kb-card rounded-2xl p-5"
       aria-labelledby="live-chat-heading"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
           id="live-chat-heading"
-          className="text-base font-bold text-slate-100"
+          className="kb-heading text-base font-bold text-[#F5F3FF]"
         >
           Live Chat
         </h2>
-        <span className="text-xs text-slate-400">
+        <span className="kb-nums rounded-full border border-purple-500/25 bg-purple-500/10 px-2.5 py-0.5 text-[11px] text-purple-200">
           {loading
             ? "Loading..."
             : `${messages.length} ${messages.length === 1 ? "message" : "messages"}`}
@@ -81,7 +81,7 @@ export default function LiveChat({
       {loadError && (
         <p
           role="alert"
-          className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+          className="mt-3 rounded-xl border border-rose-500/45 bg-rose-950/40 px-3 py-2 text-xs text-rose-200"
         >
           Failed to load chat: {loadError}
         </p>
@@ -91,14 +91,14 @@ export default function LiveChat({
         role="log"
         aria-live="polite"
         aria-relevant="additions"
-        className="mt-4 h-72 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2.5"
+        className="mt-4 h-72 space-y-2.5 overflow-y-auto rounded-xl border border-purple-500/20 bg-[#07070d]/90 p-3"
       >
         {loading ? (
-          <p className="py-20 text-center text-xs text-slate-500">
+          <p className="py-20 text-center text-xs text-zinc-500">
             Loading recent messages...
           </p>
         ) : messages.length === 0 ? (
-          <p className="py-20 text-center text-xs text-slate-400">
+          <p className="py-20 text-center text-xs text-zinc-400">
             No messages yet. Say hi or react to the next ball.
           </p>
         ) : (
@@ -116,40 +116,42 @@ export default function LiveChat({
                 key={msg._id || `${msg.senderName}-${msg.createdAt || idx}`}
                 className={`rounded-xl border px-3 py-2 text-sm ${
                   isMe
-                    ? "border-emerald-500/30 bg-emerald-500/10"
-                    : "border-slate-800 bg-slate-900/90"
+                    ? "border-purple-400/40 bg-purple-500/[0.12] shadow-[0_0_18px_-10px_rgba(168,85,247,0.65)]"
+                    : "border-purple-500/15 bg-[#0f0f1a]/90"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span
                       className={`truncate font-semibold ${
-                        isMe ? "text-emerald-300" : "text-slate-200"
+                        isMe ? "text-purple-200" : "text-[#F5F3FF]"
                       }`}
                     >
                       {msg.senderName || "Fan"}
                       {isMe && (
-                        <span className="ml-1 text-[10px] font-normal text-emerald-400/80">
+                        <span className="ml-1 text-[10px] font-normal text-purple-300/80">
                           (you)
                         </span>
                       )}
                     </span>
 
                     {isAdmin && (
-                      <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300">
+                      <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300">
                         admin
                       </span>
                     )}
                   </div>
 
                   {timeLabel && (
-                    <span className="shrink-0 text-[10px] text-slate-500 tabular-nums">
+                    <span className="kb-nums shrink-0 text-[10px] text-zinc-500">
                       {timeLabel}
                     </span>
                   )}
                 </div>
 
-                <p className="mt-1 break-words text-slate-300">{msg.text}</p>
+                <p className="mt-1 break-words leading-relaxed text-zinc-200">
+                  {msg.text}
+                </p>
               </div>
             );
           })
@@ -158,12 +160,12 @@ export default function LiveChat({
       </div>
 
       {!user ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-400">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-purple-500/25 bg-[#09090f] px-3.5 py-2.5 text-xs text-zinc-400">
           <span>Sign in to send messages in the live match chat.</span>
           <button
             type="button"
             onClick={onRequireAuth}
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            className="kb-btn-primary rounded-xl px-3.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-400"
           >
             Login / Sign up
           </button>
@@ -185,12 +187,12 @@ export default function LiveChat({
               maxLength={MAX_CHAT_LENGTH}
               placeholder="Write a message about the match..."
               disabled={sending}
-              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:opacity-50"
+              className="kb-input min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-sm disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={!trimmed || sending}
-              className="shrink-0 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-slate-900"
+              className="kb-btn-primary shrink-0 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2 focus:ring-offset-[#0b0b12]"
             >
               {sending ? "Sending..." : "Send"}
             </button>
@@ -201,8 +203,8 @@ export default function LiveChat({
               {sendError}
             </span>
             <span
-              className={`shrink-0 tabular-nums ${
-                remaining < 30 ? "text-amber-300" : "text-slate-500"
+              className={`kb-nums shrink-0 ${
+                remaining < 30 ? "text-amber-300" : "text-zinc-500"
               }`}
             >
               {text.length}/{MAX_CHAT_LENGTH}

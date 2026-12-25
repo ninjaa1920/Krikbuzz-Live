@@ -43,11 +43,11 @@ function renderHighlights(text) {
     .filter(Boolean);
 
   if (lines.length <= 1) {
-    return <p className="mt-1.5 leading-relaxed text-slate-300">{text}</p>;
+    return <p className="mt-1.5 leading-relaxed text-zinc-300">{text}</p>;
   }
 
   return (
-    <ul className="mt-1.5 list-disc space-y-1 pl-4 leading-relaxed text-slate-300">
+    <ul className="mt-1.5 list-disc space-y-1 pl-4 leading-relaxed text-zinc-300 marker:text-purple-400">
       {lines.map((line, i) => (
         <li key={i}>{line}</li>
       ))}
@@ -154,47 +154,48 @@ export default function Scoreboard({
   const wsBadge =
     connectionState === "connected"
       ? {
-          dot: "bg-emerald-400 animate-pulse",
+          dot: "kb-live-dot",
           text: "WS Connected",
-          classes: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+          classes:
+            "border-purple-400/40 bg-purple-500/15 text-purple-200 shadow-[0_0_16px_-6px_rgba(168,85,247,0.75)]",
         }
       : connectionState === "connecting"
         ? {
             dot: "bg-amber-400",
             text: "Connecting...",
-            classes: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+            classes: "border-amber-400/40 bg-amber-500/10 text-amber-300",
           }
         : {
             dot: "bg-rose-400",
             text: "Reconnecting...",
-            classes: "border-rose-500/30 bg-rose-500/10 text-rose-300",
+            classes: "border-rose-500/45 bg-rose-500/10 text-rose-300",
           };
 
   return (
     <div className="space-y-4">
       <section
-        className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 shadow-xl"
+        className="kb-card-hero rounded-2xl p-5 sm:p-6"
         aria-label="Live scoreboard"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-medium uppercase tracking-widest text-purple-300/75">
               {teamA} vs {teamB} • {totalOvers} Overs • Cycle {currentCycle}
             </p>
-            <h1 className="mt-1 text-lg font-bold text-slate-100">
+            <h1 className="kb-heading mt-1 text-xl font-bold tracking-tight text-[#F5F3FF]">
               {headingText}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {isInningsBreak && (
-              <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+              <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
                 Innings Break
               </span>
             )}
 
             {simulatorRestarting ? (
-              <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300">
+              <span className="rounded-full border border-fuchsia-400/40 bg-fuchsia-500/10 px-2.5 py-1 text-[11px] font-semibold text-fuchsia-300">
                 Next match soon
               </span>
             ) : (
@@ -204,8 +205,8 @@ export default function Scoreboard({
                 <span
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
                     simulatorRunning
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                      : "border-slate-700 bg-slate-800 text-slate-300"
+                      ? "border-purple-400/40 bg-purple-500/15 text-purple-200 shadow-[0_0_16px_-6px_rgba(168,85,247,0.8)]"
+                      : "border-zinc-700 bg-zinc-900 text-zinc-300"
                   }`}
                 >
                   {simulatorRunning ? "Auto-bowling" : "Paused"}
@@ -233,8 +234,8 @@ export default function Scoreboard({
             aria-live="polite"
             className={`mt-4 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               banner.variant === "break"
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
-                : "border-sky-500/40 bg-sky-500/10 text-sky-200"
+                ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                : "border-purple-400/40 bg-purple-500/10 text-purple-100"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -243,7 +244,7 @@ export default function Scoreboard({
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   banner.variant === "break"
                     ? "bg-amber-400 animate-pulse"
-                    : "bg-sky-400"
+                    : "kb-live-dot"
                 }`}
               />
               <span>{banner.message}</span>
@@ -253,7 +254,7 @@ export default function Scoreboard({
               <button
                 type="button"
                 onClick={onDismissBanner}
-                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] opacity-75 transition hover:bg-white/10 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] opacity-75 transition hover:bg-white/10 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-purple-300"
                 aria-label="Dismiss status message"
               >
                 ✕
@@ -262,42 +263,42 @@ export default function Scoreboard({
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-slate-800 pt-5">
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-purple-500/20 pt-5">
           <div className="flex items-baseline gap-3">
-            <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-50 tabular-nums">
+            <span className="kb-nums kb-glow-text text-5xl sm:text-6xl font-bold tracking-tight text-white">
               {runs}/{wickets}
             </span>
-            <span className="text-base sm:text-lg font-medium text-slate-400 tabular-nums">
+            <span className="kb-nums text-base sm:text-lg font-medium text-purple-200/70">
               ({formatOvers(activeScore)} / {totalOvers} ov)
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-4 text-sm">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-slate-500">
+          <div className="flex flex-wrap gap-2.5 text-sm">
+            <div className="kb-tile rounded-xl px-3.5 py-2">
+              <p className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                 CRR
               </p>
-              <p className="font-semibold text-slate-200 tabular-nums">{crr}</p>
+              <p className="kb-nums text-base font-bold text-[#F5F3FF]">{crr}</p>
             </div>
 
             {(isInningsBreak || currentInnings === 2) &&
               effectiveTarget != null && (
-                <div>
-                  <p className="text-[11px] uppercase tracking-wider text-slate-500">
+                <div className="rounded-xl border border-purple-400/35 bg-purple-500/10 px-3.5 py-2 shadow-[0_0_18px_-8px_rgba(168,85,247,0.75)]">
+                  <p className="text-[10px] font-medium uppercase tracking-widest text-purple-300/80">
                     Target
                   </p>
-                  <p className="font-semibold text-emerald-400 tabular-nums">
+                  <p className="kb-nums kb-glow-text text-base font-bold text-purple-200">
                     {effectiveTarget}
                   </p>
                 </div>
               )}
 
             {currentInnings === 2 && rrr !== null && !isCompleted && (
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-slate-500">
+              <div className="rounded-xl border border-amber-400/30 bg-amber-500/[0.08] px-3.5 py-2">
+                <p className="text-[10px] font-medium uppercase tracking-widest text-amber-300/80">
                   RRR
                 </p>
-                <p className="font-semibold text-amber-300 tabular-nums">
+                <p className="kb-nums text-base font-bold text-amber-300">
                   {rrr}
                 </p>
               </div>
@@ -306,12 +307,12 @@ export default function Scoreboard({
         </div>
 
         {(innings1 && (currentInnings === 2 || isInningsBreak)) || result ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400">
+          <div className="kb-tile mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-zinc-400">
               {innings1 && (currentInnings === 2 || isInningsBreak) && (
                 <span>
                   1st Inn ({teamA}):{" "}
-                  <strong className="text-slate-200 tabular-nums">
+                  <strong className="kb-nums text-purple-100">
                     {getRuns(innings1)}/{getWickets(innings1)} (
                     {formatOvers(innings1)})
                   </strong>
@@ -321,7 +322,7 @@ export default function Scoreboard({
               {innings2 && isCompleted && (
                 <span>
                   2nd Inn ({teamB}):{" "}
-                  <strong className="text-slate-200 tabular-nums">
+                  <strong className="kb-nums text-purple-100">
                     {getRuns(innings2)}/{getWickets(innings2)} (
                     {formatOvers(innings2)})
                   </strong>
@@ -330,7 +331,7 @@ export default function Scoreboard({
             </div>
 
             {result ? (
-              <span className="font-semibold text-emerald-400">
+              <span className="kb-glow-text font-semibold text-purple-300">
                 {typeof result === "string"
                   ? result
                   : result.summary || result.message || JSON.stringify(result)}
@@ -339,7 +340,7 @@ export default function Scoreboard({
               runsNeeded !== null &&
               ballsRemaining !== null &&
               !isCompleted && (
-                <span className="font-medium text-amber-300 tabular-nums">
+                <span className="kb-nums font-medium text-amber-300">
                   Need {runsNeeded} runs in {ballsRemaining} balls
                 </span>
               )
@@ -350,18 +351,18 @@ export default function Scoreboard({
 
       {(currentCycleSummaries.length > 0 || archivedSummaries.length > 0) && (
         <section
-          className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl"
+          className="kb-card rounded-2xl p-5"
           aria-labelledby="innings-summaries-heading"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2
                 id="innings-summaries-heading"
-                className="text-sm font-bold text-slate-100"
+                className="kb-heading text-sm font-bold text-[#F5F3FF]"
               >
                 Innings Summaries
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-zinc-400">
                 Cycle {currentCycle} AI highlights
               </p>
             </div>
@@ -371,7 +372,7 @@ export default function Scoreboard({
                 type="button"
                 onClick={() => setShowAllCycles((v) => !v)}
                 aria-expanded={showAllCycles}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="kb-btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-medium"
               >
                 {showAllCycles
                   ? "Hide previous cycles"
@@ -381,7 +382,7 @@ export default function Scoreboard({
           </div>
 
           {currentCycleSummaries.length === 0 ? (
-            <p className="mt-3 rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-3.5 py-3 text-xs text-slate-400">
+            <p className="mt-3 rounded-xl border border-dashed border-purple-500/25 bg-[#09090f] px-3.5 py-3 text-xs text-zinc-400">
               No completed innings yet in Cycle {currentCycle}. Summaries appear
               automatically at the innings break and match end.
             </p>
@@ -398,20 +399,20 @@ export default function Scoreboard({
                     }
                     className={`rounded-xl border px-3.5 py-3 text-xs ${
                       isFirst
-                        ? "border-amber-500/30 bg-amber-500/5"
-                        : "border-emerald-500/30 bg-emerald-500/5"
+                        ? "border-amber-400/30 bg-amber-500/[0.06]"
+                        : "border-purple-400/35 bg-purple-500/[0.08]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-semibold ${
-                          isFirst ? "text-amber-300" : "text-emerald-300"
+                          isFirst ? "text-amber-300" : "text-purple-300"
                         }`}
                       >
                         Innings {summary.innings} Highlights
                       </span>
                       {timeLabel && (
-                        <span className="text-[10px] text-slate-500 tabular-nums">
+                        <span className="kb-nums text-[10px] text-zinc-500">
                           {timeLabel}
                         </span>
                       )}
@@ -424,8 +425,8 @@ export default function Scoreboard({
           )}
 
           {showAllCycles && archivedSummaries.length > 0 && (
-            <div className="mt-4 border-t border-slate-800 pt-3">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="mt-4 border-t border-purple-500/20 pt-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                 Archived Cycles
               </h3>
               <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto pr-1">
@@ -437,14 +438,14 @@ export default function Scoreboard({
                         summary._id ||
                         `arch-c${summary.cycle}-i${summary.innings}-${idx}`
                       }
-                      className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                      className="kb-tile rounded-xl px-3 py-2 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-semibold text-slate-300">
+                        <span className="font-semibold text-purple-200">
                           Cycle {summary.cycle} • Innings {summary.innings}
                         </span>
                         {timeLabel && (
-                          <span className="text-[10px] text-slate-500 tabular-nums">
+                          <span className="kb-nums text-[10px] text-zinc-500">
                             {timeLabel}
                           </span>
                         )}

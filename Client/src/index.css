@@ -1,1 +1,208 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --kb-bg: #050508;
+    --kb-surface: #0b0b12;
+    --kb-surface-2: #12121d;
+    --kb-border: rgba(168, 85, 247, 0.22);
+    --kb-border-strong: rgba(192, 132, 252, 0.48);
+    --kb-accent: #a855f7;
+    --kb-accent-deep: #7c3aed;
+    --kb-accent-soft: #d8b4fe;
+    --kb-text: #f5f3ff;
+    --kb-muted: #a1a1aa;
+  }
+
+  html {
+    background-color: var(--kb-bg);
+    color: var(--kb-text);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--kb-bg);
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(124, 58, 237, 0.18), transparent 70%),
+      radial-gradient(circle at 90% 85%, rgba(192, 38, 211, 0.08), transparent 45%);
+    background-attachment: fixed;
+    color: var(--kb-text);
+  }
+
+  /* Crisp accessible focus ring for keyboard navigation (M7) */
+  :focus-visible {
+    outline: 2px solid #c084fc;
+    outline-offset: 2px;
+  }
+
+  /* Subtle dark-violet scrollbars for chat and ball feed */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #07070c;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(168, 85, 247, 0.28);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(168, 85, 247, 0.52);
+  }
+}
+
+@layer components {
+  .kb-card {
+    background: linear-gradient(180deg, rgba(16, 14, 26, 0.94) 0%, rgba(11, 11, 18, 0.98) 100%);
+    border: 1px solid rgba(168, 85, 247, 0.2);
+    box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9);
+  }
+
+  .kb-card-hero {
+    position: relative;
+    background: linear-gradient(180deg, rgba(22, 16, 38, 0.96) 0%, rgba(10, 10, 16, 0.98) 100%);
+    border: 1px solid rgba(168, 85, 247, 0.36);
+    box-shadow:
+      0 0 0 1px rgba(168, 85, 247, 0.08),
+      0 0 36px -10px rgba(124, 58, 237, 0.42),
+      0 20px 50px -24px rgba(0, 0, 0, 0.95);
+  }
+
+  .kb-card-hero::before {
+    content: "";
+    position: absolute;
+    inset-inline: 12%;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(216, 180, 254, 0.9),
+      rgba(168, 85, 247, 0.95),
+      transparent
+    );
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.75);
+    pointer-events: none;
+  }
+
+  .kb-tile {
+    background-color: #12121d;
+    border: 1px solid rgba(168, 85, 247, 0.16);
+  }
+
+  .kb-input {
+    background-color: #12121d;
+    border: 1px solid rgba(168, 85, 247, 0.24);
+    color: #f5f3ff;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  .kb-input::placeholder {
+    color: #71717a;
+  }
+
+  .kb-input:focus {
+    outline: none;
+    background-color: #151424;
+    border-color: #a855f7;
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2), 0 0 16px -4px rgba(168, 85, 247, 0.45);
+  }
+
+  .kb-btn-primary {
+    background: linear-gradient(135deg, #7c3aed 0%, #9333ea 55%, #a855f7 100%);
+    color: #ffffff;
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    box-shadow: 0 0 20px -6px rgba(168, 85, 247, 0.65);
+    transition: transform 120ms ease, box-shadow 150ms ease, filter 150ms ease;
+  }
+
+  .kb-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 0 28px -4px rgba(168, 85, 247, 0.85);
+  }
+
+  .kb-btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .kb-btn-primary:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .kb-btn-ghost {
+    background-color: rgba(18, 18, 29, 0.9);
+    border: 1px solid rgba(168, 85, 247, 0.26);
+    color: #e9d5ff;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .kb-btn-ghost:hover:not(:disabled) {
+    background-color: rgba(124, 58, 237, 0.16);
+    border-color: rgba(192, 132, 252, 0.52);
+    box-shadow: 0 0 18px -8px rgba(168, 85, 247, 0.55);
+  }
+
+  .kb-btn-ghost:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .kb-glow-text {
+    text-shadow: 0 0 22px rgba(168, 85, 247, 0.55);
+  }
+
+  .kb-live-dot {
+    background-color: #c084fc;
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.95);
+    animation: kb-pulse 1.8s ease-in-out infinite;
+  }
+
+  .kb-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kb-heading {
+    font-family: var(--font-display);
+  }
+
+  .kb-ball-in {
+    animation: kb-slide-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes kb-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes kb-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

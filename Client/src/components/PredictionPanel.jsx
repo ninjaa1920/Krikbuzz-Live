@@ -145,24 +145,24 @@ export default function PredictionPanel({
 
   return (
     <section
-      className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl"
+      className="kb-card rounded-2xl p-5"
       aria-labelledby="predictions-heading"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2
             id="predictions-heading"
-            className="text-base font-bold text-slate-100"
+            className="kb-heading text-base font-bold text-[#F5F3FF]"
           >
             Over Predictions
           </h2>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-zinc-400">
             10 pts exact bucket • 3 pts adjacent bucket
           </p>
         </div>
 
         {targetInnings && openOvers.length > 0 && (
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+          <span className="rounded-full border border-purple-400/40 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-purple-200 shadow-[0_0_14px_-5px_rgba(168,85,247,0.75)]">
             Inn {targetInnings} Open
           </span>
         )}
@@ -172,22 +172,22 @@ export default function PredictionPanel({
         <p
           role="status"
           aria-live="polite"
-          className="mt-3 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300"
+          className="mt-3 rounded-xl border border-fuchsia-400/35 bg-fuchsia-500/10 px-3 py-2 text-xs text-fuchsia-200"
         >
           {lastScoredNotice}
         </p>
       )}
 
       {!user ? (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-4 text-center">
-          <p className="text-xs text-slate-400">
+        <div className="mt-4 rounded-xl border border-dashed border-purple-500/25 bg-[#09090f] p-4 text-center">
+          <p className="text-xs leading-relaxed text-zinc-400">
             Sign in to predict runs buckets for upcoming overs and climb the
             leaderboard.
           </p>
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-3 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-slate-950"
+            className="kb-btn-primary mt-3 rounded-xl px-4 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2 focus:ring-offset-[#0b0b12]"
           >
             Login / Sign up
           </button>
@@ -195,11 +195,11 @@ export default function PredictionPanel({
       ) : (
         <>
           {isCompleted ? (
-            <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-xs text-slate-400">
+            <p className="kb-tile mt-4 rounded-xl px-3.5 py-3 text-xs text-zinc-400">
               Match completed — next demo cycle will open fresh predictions.
             </p>
           ) : openOvers.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-xs text-slate-400">
+            <p className="kb-tile mt-4 rounded-xl px-3.5 py-3 text-xs text-zinc-400">
               All overs in this innings have started. Next window opens at the
               innings break.
             </p>
@@ -208,7 +208,7 @@ export default function PredictionPanel({
               <div>
                 <label
                   htmlFor="pred-over"
-                  className="mb-1 block text-xs text-slate-400"
+                  className="mb-1.5 block text-xs font-medium text-purple-200/80"
                 >
                   Upcoming over
                 </label>
@@ -220,10 +220,14 @@ export default function PredictionPanel({
                     setError("");
                     setFeedback("");
                   }}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  className="kb-input w-full rounded-xl px-3 py-2 text-sm"
                 >
                   {openOvers.map((ov) => (
-                    <option key={ov} value={ov}>
+                    <option
+                      key={ov}
+                      value={ov}
+                      className="bg-[#0b0b12] text-[#F5F3FF]"
+                    >
                       Inn {targetInnings} • Over {ov}
                     </option>
                   ))}
@@ -231,7 +235,7 @@ export default function PredictionPanel({
               </div>
 
               <fieldset>
-                <legend className="mb-1.5 block text-xs text-slate-400">
+                <legend className="mb-1.5 block text-xs font-medium text-purple-200/80">
                   Runs bucket
                 </legend>
                 <div className="grid grid-cols-3 gap-2">
@@ -248,16 +252,20 @@ export default function PredictionPanel({
                           setError("");
                           setFeedback("");
                         }}
-                        className={`rounded-xl border px-2 py-2 text-center transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        className={`rounded-xl border px-2 py-2.5 text-center transition focus:outline-none focus:ring-2 focus:ring-purple-400 disabled:cursor-not-allowed disabled:opacity-45 ${
                           active
-                            ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
-                            : "border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500"
+                            ? "border-purple-400 bg-gradient-to-br from-purple-600/30 to-fuchsia-600/20 text-white shadow-[0_0_20px_-5px_rgba(168,85,247,0.75)]"
+                            : "border-purple-500/20 bg-[#12121d] text-purple-100/85 hover:border-purple-400/50 hover:bg-purple-500/10"
                         }`}
                       >
-                        <span className="block text-sm font-bold tabular-nums">
+                        <span className="kb-nums block text-sm font-bold">
                           {b.label}
                         </span>
-                        <span className="block text-[10px] text-slate-400">
+                        <span
+                          className={`block text-[10px] ${
+                            active ? "text-purple-200/90" : "text-zinc-400"
+                          }`}
+                        >
                           {b.hint}
                         </span>
                       </button>
@@ -269,7 +277,7 @@ export default function PredictionPanel({
               <button
                 type="submit"
                 disabled={alreadyPredictedSelected || submitting}
-                className="w-full rounded-lg bg-emerald-500 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-slate-900"
+                className="kb-btn-primary w-full rounded-xl py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2 focus:ring-offset-[#0b0b12]"
               >
                 {alreadyPredictedSelected
                   ? `Already predicted Inn ${targetInnings}, Over ${selectedOver}`
@@ -284,7 +292,7 @@ export default function PredictionPanel({
             <p
               role="status"
               aria-live="polite"
-              className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300"
+              className="mt-3 rounded-xl border border-purple-400/35 bg-purple-500/10 px-3 py-2 text-xs text-purple-200"
             >
               {feedback}
             </p>
@@ -293,24 +301,24 @@ export default function PredictionPanel({
           {error && (
             <p
               role="alert"
-              className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+              className="mt-3 rounded-xl border border-rose-500/45 bg-rose-950/40 px-3 py-2 text-xs text-rose-200"
             >
               {error}
             </p>
           )}
 
-          <div className="mt-4 border-t border-slate-800 pt-3">
+          <div className="mt-4 border-t border-purple-500/20 pt-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-purple-200/75">
                 Your Picks (Cycle {cycle})
               </h3>
               {loading && (
-                <span className="text-[11px] text-slate-500">Syncing...</span>
+                <span className="text-[11px] text-zinc-500">Syncing...</span>
               )}
             </div>
 
             {sortedPredictions.length === 0 ? (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-zinc-500">
                 No predictions yet in this cycle.
               </p>
             ) : (
@@ -324,20 +332,22 @@ export default function PredictionPanel({
                   return (
                     <li
                       key={pred._id || `${pred.innings}-${pred.over}`}
-                      className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-purple-500/15 bg-[#0d0d16]/85 px-3 py-2 text-xs"
                     >
                       <div>
-                        <span className="font-semibold text-slate-200">
+                        <span className="kb-nums font-semibold text-[#F5F3FF]">
                           Inn {pred.innings} • Ov {pred.over}
                         </span>
-                        <span className="ml-2 text-slate-400 tabular-nums">
+                        <span className="kb-nums ml-2 text-zinc-400">
                           Pick:{" "}
-                          <strong className="text-slate-200">{pickLabel}</strong>
+                          <strong className="text-purple-100">
+                            {pickLabel}
+                          </strong>
                           {isScored && pred.actualRuns != null && (
                             <>
                               {" "}
                               / Actual:{" "}
-                              <strong className="text-slate-200">
+                              <strong className="text-purple-100">
                                 {pred.actualRuns}
                                 {pred.actualBucket
                                   ? ` (${pred.actualBucket})`
@@ -349,14 +359,14 @@ export default function PredictionPanel({
                       </div>
 
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                        className={`kb-nums shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                           isScored
                             ? pred.pointsAwarded >= 10
-                              ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                              ? "border border-purple-400/50 bg-purple-500/20 text-purple-200 shadow-[0_0_12px_-4px_rgba(168,85,247,0.8)]"
                               : pred.pointsAwarded > 0
-                                ? "border border-sky-500/40 bg-sky-500/10 text-sky-300"
-                                : "border border-slate-700 bg-slate-800 text-slate-400"
-                            : "border border-amber-500/30 bg-amber-500/10 text-amber-300"
+                                ? "border border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-200"
+                                : "border border-zinc-700 bg-zinc-900 text-zinc-400"
+                            : "border border-amber-400/35 bg-amber-500/10 text-amber-300"
                         }`}
                       >
                         {isScored

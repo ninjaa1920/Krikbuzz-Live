@@ -124,25 +124,35 @@ export default function AdminControls({
   }
 
   return (
-    <section className="rounded-2xl border border-amber-500/30 bg-slate-900 p-5 shadow-xl">
+    <section className="kb-card rounded-2xl border-amber-400/35 p-5 shadow-[0_0_26px_-14px_rgba(245,158,11,0.35)]">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-slate-100">Admin Controls</h2>
-          <p className="text-[11px] text-slate-400">
-            Match: <span className="text-slate-200">{matchId}</span> • Cycle{" "}
-            {match?.cycle ?? 1} • Ball #{match?.lastSeq ?? 0}
+          <h2 className="kb-heading text-base font-bold text-[#F5F3FF]">
+            Admin Controls
+          </h2>
+          <p className="text-[11px] text-zinc-400">
+            Match: <span className="text-purple-200">{matchId}</span> •{" "}
+            <span className="kb-nums">
+              Cycle {match?.cycle ?? 1} • Ball #{match?.lastSeq ?? 0}
+            </span>
           </p>
         </div>
 
         <span
-          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
             isCompleted
-              ? "border-slate-600 bg-slate-800 text-slate-300"
+              ? "border-zinc-700 bg-zinc-900/90 text-zinc-300"
               : isRunning
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                ? "border-purple-400/40 bg-purple-500/15 text-purple-200 shadow-[0_0_14px_-5px_rgba(168,85,247,0.75)]"
+                : "border-amber-400/40 bg-amber-500/10 text-amber-300"
           }`}
         >
+          {isRunning && !isCompleted && !statusLoading && (
+            <span
+              aria-hidden="true"
+              className="kb-live-dot h-1.5 w-1.5 rounded-full"
+            />
+          )}
           {statusLoading
             ? "Syncing..."
             : isCompleted
@@ -156,7 +166,7 @@ export default function AdminControls({
       <div className="mt-4">
         <label
           htmlFor="sim-interval"
-          className="mb-1 block text-xs text-slate-400"
+          className="mb-1.5 block text-xs font-medium text-purple-200/80"
         >
           Auto-bowl speed
         </label>
@@ -165,10 +175,14 @@ export default function AdminControls({
           value={intervalMs}
           onChange={(e) => setIntervalMs(Number(e.target.value))}
           disabled={isBusy || isRunning}
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500 disabled:opacity-50"
+          className="kb-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-50"
         >
           {INTERVAL_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
+            <option
+              key={opt.value}
+              value={opt.value}
+              className="bg-[#0b0b12] text-[#F5F3FF]"
+            >
               {opt.label}
             </option>
           ))}
@@ -180,7 +194,7 @@ export default function AdminControls({
           type="button"
           onClick={handleStart}
           disabled={isBusy || isRunning || isCompleted}
-          className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="kb-btn-primary rounded-xl px-3 py-2.5 text-xs font-semibold"
         >
           {busyAction === "start" ? "Starting..." : "Start Auto-Bowl"}
         </button>
@@ -189,7 +203,7 @@ export default function AdminControls({
           type="button"
           onClick={handlePause}
           disabled={isBusy || !isRunning}
-          className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busyAction === "pause" ? "Pausing..." : "Pause"}
         </button>
@@ -198,7 +212,7 @@ export default function AdminControls({
           type="button"
           onClick={handleBowl}
           disabled={isBusy || isCompleted}
-          className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="kb-btn-ghost rounded-xl px-3 py-2.5 text-xs font-semibold"
         >
           {busyAction === "bowl" ? "Bowling..." : "Bowl 1 Ball"}
         </button>
@@ -207,20 +221,26 @@ export default function AdminControls({
           type="button"
           onClick={handleReset}
           disabled={isBusy}
-          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busyAction === "reset" ? "Resetting..." : "Reset Match"}
         </button>
       </div>
 
       {feedback && (
-        <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-purple-400/35 bg-purple-500/10 px-3 py-2 text-xs text-purple-200"
+        >
           {feedback}
         </p>
       )}
 
       {error && (
-        <p className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        <p
+          role="alert"
+          className="mt-3 rounded-xl border border-rose-500/45 bg-rose-950/40 px-3 py-2 text-xs text-rose-200"
+        >
           {error}
         </p>
       )}

@@ -282,82 +282,102 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <Navbar onOpenAuth={() => setAuthOpen(true)} />
+    <div className="relative min-h-screen overflow-x-clip bg-[#050508] text-[#F5F3FF]">
+      {/* Subtle ambient violet stadium glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div className="absolute left-1/2 top-[-180px] h-[460px] w-[860px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(124,58,237,0.22),transparent_68%)] blur-3xl" />
+        <div className="absolute bottom-[-160px] right-[-120px] h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(192,38,211,0.1),transparent_70%)] blur-3xl" />
+      </div>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
-        {loading ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
-            Loading live match...
-          </div>
-        ) : error ? (
-          <div
-            role="alert"
-            className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-sm text-rose-300"
-          >
-            Failed to load match: {error}
-          </div>
-        ) : (
-          <>
-            <Scoreboard
-              match={match}
-              scores={scores}
-              target={target}
-              result={result}
-              connectionState={connectionState}
-              simulatorRunning={simulatorRunning}
-              simulatorRestarting={simulatorRestarting}
-              statusBanner={statusBanner}
-              onDismissBanner={handleDismissBanner}
-            />
+      <div className="relative z-10">
+        <Navbar onOpenAuth={() => setAuthOpen(true)} />
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div className="space-y-6 lg:col-span-2">
-                <BallFeed balls={balls} />
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8 space-y-6">
+          {loading ? (
+            <div
+              role="status"
+              className="kb-card flex flex-col items-center justify-center gap-3 rounded-2xl p-10 text-center"
+            >
+              <span className="h-8 w-8 animate-spin rounded-full border-2 border-purple-500/25 border-t-purple-400 shadow-[0_0_16px_rgba(168,85,247,0.65)]" />
+              <p className="text-sm font-medium text-purple-200/80">
+                Connecting to live match arena...
+              </p>
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-500/45 bg-[#160912]/90 p-6 text-sm text-rose-200 shadow-[0_0_28px_-10px_rgba(225,29,72,0.5)]"
+            >
+              <span className="font-semibold text-rose-400">
+                Failed to load match:
+              </span>{" "}
+              {error}
+            </div>
+          ) : (
+            <>
+              <Scoreboard
+                match={match}
+                scores={scores}
+                target={target}
+                result={result}
+                connectionState={connectionState}
+                simulatorRunning={simulatorRunning}
+                simulatorRestarting={simulatorRestarting}
+                statusBanner={statusBanner}
+                onDismissBanner={handleDismissBanner}
+              />
 
-                <AskMatch matchId={MATCH_ID} />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="space-y-6 lg:col-span-2">
+                  <BallFeed balls={balls} />
 
-                <LiveChat
-                  matchId={MATCH_ID}
-                  messages={chatMessages}
-                  loading={chatLoading}
-                  error={chatError}
-                  onRequireAuth={() => setAuthOpen(true)}
-                  onMessageSent={handleChatMessageSent}
-                />
-              </div>
+                  <AskMatch matchId={MATCH_ID} />
 
-              <aside className="space-y-6">
-                {user?.role === "admin" && (
-                  <AdminControls
+                  <LiveChat
+                    matchId={MATCH_ID}
+                    messages={chatMessages}
+                    loading={chatLoading}
+                    error={chatError}
+                    onRequireAuth={() => setAuthOpen(true)}
+                    onMessageSent={handleChatMessageSent}
+                  />
+                </div>
+
+                <aside className="space-y-6">
+                  {user?.role === "admin" && (
+                    <AdminControls
+                      matchId={MATCH_ID}
+                      match={match}
+                      simulatorRunning={simulatorRunning}
+                      onStatusSync={handleStatusSync}
+                      onBowlData={handleBowlData}
+                      onResetData={handleResetData}
+                    />
+                  )}
+
+                  <PredictionPanel
                     matchId={MATCH_ID}
                     match={match}
-                    simulatorRunning={simulatorRunning}
-                    onStatusSync={handleStatusSync}
-                    onBowlData={handleBowlData}
-                    onResetData={handleResetData}
+                    refreshKey={predictionRefreshKey}
+                    onRequireAuth={() => setAuthOpen(true)}
+                    onSubmitted={handlePredictionSubmitted}
+                    lastScoredNotice={lastScoredNotice}
                   />
-                )}
 
-                <PredictionPanel
-                  matchId={MATCH_ID}
-                  match={match}
-                  refreshKey={predictionRefreshKey}
-                  onRequireAuth={() => setAuthOpen(true)}
-                  onSubmitted={handlePredictionSubmitted}
-                  lastScoredNotice={lastScoredNotice}
-                />
-
-                <Leaderboard
-                  matchId={MATCH_ID}
-                  cycle={match?.cycle ?? 1}
-                  refreshKey={predictionRefreshKey}
-                />
-              </aside>
-            </div>
-          </>
-        )}
-      </main>
+                  <Leaderboard
+                    matchId={MATCH_ID}
+                    cycle={match?.cycle ?? 1}
+                    refreshKey={predictionRefreshKey}
+                  />
+                </aside>
+              </div>
+            </>
+          )}
+        </main>
+      </div>
 
       <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
